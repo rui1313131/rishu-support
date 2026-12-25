@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>講義を検索</h1>
+<form method="get" action="/">
+  <input type="search" name="q" value="{{ q }}" maxlength="50" placeholder="講義名か教員名">
+  <select name="year">
+    <option value="">すべての年度</option>
+    {% for y in years %}<option value="{{ y }}" {% if year == y|string %}selected{% endif %}>{{ y }}年度</option>{% endfor %}
+  </select>
+  <button type="submit">検索</button>
+</form>
+{% if error %}<p class="errors" role="alert">{{ error }}</p>{% endif %}
+{% if results is not none %}
+  {% if results %}
+    <table>
+      <thead><tr><th>講義名</th><th>開講年度</th><th>担当教員</th><th>評価の平均</th><th>投稿数</th></tr></thead>
+      <tbody>
+      {% for r in results %}
+        <tr>
+          <td><a href="/lectures/{{ r.lecture.id }}">{{ r.lecture.name }}</a></td>
+          <td>{{ r.lecture.year }}年度</td>
+          <td>{{ r.lecture.teacher }}</td>
+          <td>{{ format_average(r.average) }}</td>
+          <td>{{ r.post_count }}件</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>該当する講義はありません</p>
+  {% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,45 @@
+// OpenCode の権限設定（最終課題のチームリポジトリ用）
+// リポジトリの直下に置いたまま、リポジトリの直下で opencode を起動する。
+// 書式は OpenCode V2 の公式ドキュメント https://opencode.ai/docs/permissions/ に合わせた。
+//   effect: allow（許可）/ ask（毎回確認）/ deny（禁止）
+//   複数の規則に当てはまるときは「最後に当てはまった規則」が使われる。
+// 注意:
+//   - shell（コマンド実行）は、あなたのユーザー権限でそのまま動く。この設定は OS レベルの隔離ではない。
+//     確認が出たら、コマンドを読んでから答えること。
+//   - 無料モデルには、入力をモデルの改善に使うものがある。秘密情報や実在の個人情報をリポジトリに置かないこと。
+//   - この設定ファイルは、チームの合意なしに変えない。変えるときは PR にして、理由を書く。
+//   - 5・6 の規則（tests/ などのパス指定）は、配布時点で実機の動作を確かめていない。
+//     最初に GUIDE.md の3章「最初に1回、設定が効いているか確かめる」を必ず行うこと。
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    // 1. リポジトリの外のファイルは、読むのも書くのも禁止
+    { "action": "external_directory", "resource": "*", "effect": "deny" },
+    //    ただし Plan エージェントが計画メモを置く場所だけは許可（公式ドキュメントの既定動作）
+    { "action": "external_directory", "resource": "~/.opencode/plan/*", "effect": "allow" },
+
+    // 2. コマンドの実行は、すべて毎回確認する
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    //    この3つは確認なしで禁止（push・PR の作成・マージは人間が行う）
+    { "action": "shell", "resource": "sudo*", "effect": "deny" },
+    { "action": "shell", "resource": "git push*", "effect": "deny" },
+    { "action": "shell", "resource": "gh pr merge*", "effect": "deny" },
+
+    // 3. Web の閲覧・検索は毎回確認する
+    { "action": "webfetch", "resource": "*", "effect": "ask" },
+    { "action": "websearch", "resource": "*", "effect": "ask" },
+
+    // 4. 秘密が入りがちなファイルは読ませない（.env.example は読んでよい）
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": "*.env.local", "effect": "deny" },
+
+    // 5. テストと CI の変更は、1件ずつ人間が確認する（テスト改ざんを防ぐ。第8回・第10回）
+    { "action": "edit", "resource": "*tests/*", "effect": "ask" },
+    { "action": "edit", "resource": "*.github/workflows/*", "effect": "ask" },
+
+    // 6. エージェントが自分のルール（この設定と AGENTS.md）と要求仕様を書き換えるのを禁止
+    { "action": "edit", "resource": "*opencode.json*", "effect": "deny" },
+    { "action": "edit", "resource": "*AGENTS.md", "effect": "deny" },
+    { "action": "edit", "resource": "*docs/requirements.md", "effect": "deny" }
+  ]
+}

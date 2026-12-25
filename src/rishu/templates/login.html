@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}ログイン｜履修サポートサイト{% endblock %}
+{% block content %}
+<h1>ログイン</h1>
+{% if error %}<p class="errors" role="alert">{{ error }}</p>{% endif %}
+<p>大学のアカウント（Microsoft 365 / Teams と同じもの）でログインしてください。</p>
+<form method="post" action="/login">
+  <label>アカウント <input type="text" name="account" autocomplete="username" required maxlength="254"></label>
+  <button type="submit">ログイン</button>
+</form>
+<p class="muted">
+  これは開発用のログインです。アカウントのドメインが許可リストにあるかだけを確かめます。
+  本番では Microsoft のサインイン画面に置き換えます。アカウント名は保存せず、匿名IDだけを使います。
+</p>
+{% endblock %}
