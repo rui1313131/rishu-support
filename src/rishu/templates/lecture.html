@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}{{ lecture.name }}｜履修サポートサイト{% endblock %}
+{% block content %}
+<h1>{{ lecture.name }}</h1>
+<p>{{ lecture.year }}年度・{{ lecture.teacher }}</p>
+
+<section class="card">
+  {% if post_count %}
+    <p><strong>評価の平均 {{ average }}（{{ post_count }}件）</strong></p>
+    <p>教科書：{% for key, label in textbook_labels.items() %}{{ label }} {{ textbook[key] }}件{% if not loop.last %}／{% endif %}{% endfor %}</p>
+  {% else %}
+    <p>まだ投稿がありません（評価の平均 {{ average }}）</p>
+    <p>教科書の情報はまだありません</p>
+  {% endif %}
+</section>
+
+<h2>先輩の声</h2>
+{% if taken_years %}
+<form method="get">
+  <label>受講年度で絞り込む
+    <select name="year">
+      <option value="">すべて</option>
+      {% for y in taken_years %}<option value="{{ y }}" {% if year == y|string %}selected{% endif %}>{{ y }}年度</option>{% endfor %}
+    </select>
+  </label>
+  <button type="submit">表示</button>
+</form>
+{% endif %}
+
+{% for p in posts %}
+  <article class="card">
+    <p><strong>評価 {{ p.rating }}</strong> <span class="muted">{{ p.taken_year }}年度受講・投稿日 {{ p.posted_on }}</span></p>
+    <p>{{ p.comment }}</p>
+    <p class="muted">教科書：{{ textbook_labels[p.textbook] }}</p>
+    {% if p.assignment %}<p>課題：{{ p.assignment }}</p>{% endif %}
+    {% if p.recommended_for %}<p>おすすめ：{{ p.recommended_for }}</p>{% endif %}
+    {% for s in supplements.get(p.id, []) %}
+      <p class="supplement">補足：{{ s.body }} <span class="muted">{{ s.posted_on }}</span></p>
+    {% endfor %}
+    <details>
+      <summary>補足を付ける</summary>
+      <form method="post" action="/posts/{{ p.id }}/supplements">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <textarea name="body" maxlength="200" rows="2" required></textarea>
+        <button type="submit">補足を付ける</button>
+      </form>
+    </details>
+    <details>
+      <summary>通報する</summary>
+      <form method="post" action="/posts/{{ p.id }}/report">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <select name="reason">
+          {% for key, label in reason_labels.items() %}<option value="{{ key.value }}">{{ label }}</option>{% endfor %}
+        </select>
+        <button type="submit">通報する</button>
+      </form>
+    </details>
+  </article>
+{% else %}
+  <p>{% if year %}この年度の投稿はありません{% else %}まだ投稿がありません{% endif %}</p>
+{% endfor %}
+
+<h2>投稿する</h2>
+{% if posted %}
+  <p>この講義には投稿済みです</p>
+{% else %}
+<form method="post" action="/lectures/{{ lecture.id }}/posts" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <p><label>評価（1〜5）
+    <select name="rating">{% for n in range(5, 0, -1) %}<option value="{{ n }}" {% if form.get('rating') == n|string %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+  </label></p>
+  <p><label>コメント（500文字以内）<textarea name="comment" maxlength="500" rows="4" required>{{ form.get('comment', '') }}</textarea></label></p>
+  <p><label>受講年度 <input type="number" name="taken_year" min="2000" max="{{ base_year_max }}" value="{{ form.get('taken_year', base_year_max) }}" required></label></p>
+  <p>教科書：
+    {% for key, label in textbook_labels.items() %}
+      <label><input type="radio" name="textbook" value="{{ key.value }}" {% if form.get('textbook') == key.value %}checked{% endif %} required>{{ label }}</label>
+    {% endfor %}
+  </p>
+  <p><label>課題の内容（任意・300文字以内）<textarea name="assignment" maxlength="300" rows="2">{{ form.get('assignment', '') }}</textarea></label></p>
+  <p><label>おすすめの人（任意・100文字以内）<input type="text" name="recommended_for" maxlength="100" value="{{ form.get('recommended_for', '') }}"></label></p>
+  <p class="muted">氏名・学籍番号・メールアドレスなど、個人を特定できることは書かないでください。投稿者名は表示されません。</p>
+  <button type="submit">投稿する</button>
+</form>
+{% endif %}
+
+<h2>質問</h2>
+{% for q in questions %}
+  <div class="card">
+    <p>Q. {{ q.body }} <span class="muted">{{ q.posted_on }}</span></p>
+    {% for a in q.answers %}<p class="supplement">A. {{ a.body }}</p>{% endfor %}
+    <form method="post" action="/questions/{{ q.id }}/answers">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <input type="text" name="body" maxlength="200" required placeholder="回答を書く">
+      <button type="submit">回答する</button>
+    </form>
+  </div>
+{% else %}
+  <p>まだ質問はありません</p>
+{% endfor %}
+<form method="post" action="/lectures/{{ lecture.id }}/questions">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <input type="text" name="body" maxlength="200" required placeholder="先輩に質問する（200文字以内）">
+  <button type="submit">質問する</button>
+</form>
+
+<h2>用語</h2>
+{% if terms %}
+  <ul>{% for t in terms %}<li><strong>{{ t.term }}</strong>：{{ t.description }}</li>{% endfor %}</ul>
+{% else %}
+  <p>用語はまだ登録されていません</p>
+{% endif %}
+<details>
+  <summary>用語を登録する</summary>
+  <form method="post" action="/lectures/{{ lecture.id }}/terms">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <p><label>用語（30文字以内）<input type="text" name="term" maxlength="30" required></label></p>
+    <p><label>説明（200文字以内・やさしい日本語で）<textarea name="description" maxlength="200" rows="2" required></textarea></label></p>
+    <button type="submit">登録する</button>
+  </form>
+</details>
+{% endblock %}

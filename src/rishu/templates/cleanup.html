@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}古い投稿の削除｜履修サポートサイト{% endblock %}
+{% block content %}
+<h1>古い投稿の削除</h1>
+<p class="muted">基準日 {{ base }}：投稿日が {{ cutoff }} より前の投稿が対象です。</p>
+{% if done is not none %}
+  {% if done %}<p class="notice">{{ done }}件削除しました</p>{% else %}<p class="notice">削除する投稿はありません</p>{% endif %}
+  <p><a href="/admin">管理に戻る</a></p>
+{% elif count == 0 %}
+  <p>削除する投稿はありません</p>
+  <p><a href="/admin">管理に戻る</a></p>
+{% else %}
+  <p class="errors"><strong>{{ count }}件を完全に削除します。元に戻せません。</strong></p>
+  <form class="inline" method="post" action="/admin/cleanup">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <input type="hidden" name="base" value="{{ base }}">
+    <button type="submit">削除する</button>
+  </form>
+  <a href="/admin">キャンセル</a>
+{% endif %}
+{% endblock %}
