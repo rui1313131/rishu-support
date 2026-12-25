@@ -1,0 +1,27 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+.env
+*.db
+data/*.csv
+!data/sample_sales.csv
+
+# starter-kit から追加
+.env.local
+uploads/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.mp4
+*.mov
+
+# 配布資料（教員の著作物なので公開リポジトリに入れない）
+最終課題の進め方.pdf
